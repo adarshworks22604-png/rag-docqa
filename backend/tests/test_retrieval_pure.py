@@ -1,4 +1,11 @@
-from app.services.retrieval import build_or_tsquery, reciprocal_rank_fusion
+import pytest
+
+from app.services.retrieval import (
+    Hit,
+    build_or_tsquery,
+    maximal_marginal_relevance,
+    reciprocal_rank_fusion,
+)
 
 
 def test_rrf_rewards_items_found_by_both_searches():
@@ -23,3 +30,24 @@ def test_tsquery_is_or_joined_and_safe():
     assert build_or_tsquery("a & b | c'); DROP TABLE x;--") == "drop | table"
     assert build_or_tsquery("???") == ""
     assert build_or_tsquery("refund refund Refund") == "refund"
+
+
+def test_mmr_prefers_a_relevant_passage_that_is_not_a_duplicate():
+    hits = [
+        Hit(1, 1, "doc.txt", 1, 1, "top result", 1.0, embedding=[1.0, 0.0]),
+        Hit(2, 1, "doc.txt", 1, 1, "near duplicate", 0.9, embedding=[0.99, 0.01]),
+        Hit(3, 1, "doc.txt", 2, 2, "different relevant passage", 0.8, embedding=[0.0, 1.0]),
+    ]
+
+    selected = maximal_marginal_relevance(hits, top_k=2, lambda_mult=0.7)
+
+    assert [hit.chunk_id for hit in selected] == [1, 3]
+
+
+def test_mmr_validates_lambda_and_requires_embeddings():
+    with pytest.raises(ValueError, match="lambda_mult"):
+        maximal_marginal_relevance([], top_k=1, lambda_mult=1.1)
+
+    hit = Hit(1, 1, "doc.txt", 1, 1, "missing vector", 1.0)
+    with pytest.raises(ValueError, match="embedding"):
+        maximal_marginal_relevance([hit], top_k=1)

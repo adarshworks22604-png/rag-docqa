@@ -4,6 +4,7 @@ Usage (from the backend/ folder, after uploading the documents the dataset refer
 
     python -m eval.run_eval --email you@example.com --dataset eval/company_eval.json
     python -m eval.run_eval --email you@example.com --dataset eval/company_eval.json --with-rerank --k 3
+    python -m eval.run_eval --email you@example.com --dataset eval/company_eval.json --with-mmr --k 3
     python -m eval.run_eval --email you@example.com --dataset eval/company_eval.json --with-rerank --show-misses
 
 Each dataset item says which document holds the answer and which text must appear in a
@@ -57,15 +58,16 @@ def evaluate(
     items: list[dict],
     mode: str,
     rerank: bool,
+    mmr: bool,
     k: int,
     show_misses: bool = False,
 ) -> dict:
     hits_found, reciprocal_ranks, elapsed = 0, [], 0.0
-    label = mode + ("+rerank" if rerank else "")
+    label = mode + ("+rerank" if rerank else "") + ("+mmr" if mmr else "")
 
     for item in items:
         started = time.perf_counter()
-        hits = retrieve(db, user_id, item["question"], mode=mode, top_k=k, rerank=rerank)
+        hits = retrieve(db, user_id, item["question"], mode=mode, top_k=k, rerank=rerank, mmr=mmr)
         elapsed += time.perf_counter() - started
 
         rank = next((i for i, h in enumerate(hits, start=1) if is_relevant(h, item)), None)
@@ -87,6 +89,7 @@ def main() -> None:
     parser.add_argument("--dataset", default="eval/sample_eval.json")
     parser.add_argument("--k", type=int, default=3, help="how many chunks to retrieve per question")
     parser.add_argument("--with-rerank", action="store_true", help="also test hybrid + cross-encoder reranking")
+    parser.add_argument("--with-mmr", action="store_true", help="also test hybrid + maximal marginal relevance")
     parser.add_argument("--show-misses", action="store_true", help="print what each method retrieved for missed questions")
     args = parser.parse_args()
 
@@ -96,9 +99,13 @@ def main() -> None:
     if not items:
         raise SystemExit("No questions left to evaluate (all are marked skip_retrieval).")
 
-    configs = [("vector", False), ("keyword", False), ("hybrid", False)]
+    configs = [("vector", False, False), ("keyword", False, False), ("hybrid", False, False)]
     if args.with_rerank:
-        configs.append(("hybrid", True))
+        configs.append(("hybrid", True, False))
+    if args.with_mmr:
+        configs.append(("hybrid", False, True))
+    if args.with_rerank and args.with_mmr:
+        configs.append(("hybrid", True, True))
 
     with SessionLocal() as db:
         user = db.scalar(select(User).where(User.email == args.email.strip().lower()))
@@ -107,9 +114,9 @@ def main() -> None:
 
         print(f"{len(items)} questions, top-{args.k} chunks each" + (f" ({skipped} skipped)" if skipped else "") + "\n")
         print(f"{'method':<22}{'hit rate':>10}{'MRR':>8}{'ms/query':>10}")
-        for mode, rerank in configs:
-            r = evaluate(db, user.id, items, mode, rerank, args.k, args.show_misses)
-            label = mode + (" + rerank" if rerank else "")
+        for mode, rerank, mmr in configs:
+            r = evaluate(db, user.id, items, mode, rerank, mmr, args.k, args.show_misses)
+            label = mode + (" + rerank" if rerank else "") + (" + MMR" if mmr else "")
             print(f"{label:<22}{r['hit_rate']:>10.2f}{r['mrr']:>8.2f}{r['ms']:>10.1f}")
 
 

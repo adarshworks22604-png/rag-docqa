@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     top_k: int = 5  # passages sent to the LLM
     candidate_k: int = 20  # candidates fetched per search before fusion / reranking
     rrf_k: int = 60  # Reciprocal Rank Fusion constant
+    mmr_enabled: bool = True
+    mmr_lambda: float = 0.7  # relevance/diversity balance; 1.0 means relevance only
     reranker_enabled: bool = False
     reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
 

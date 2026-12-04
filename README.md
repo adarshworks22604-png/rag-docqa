@@ -111,9 +111,10 @@ Everything is in `backend/app/config.py` and can be overridden in `backend/.env`
 | ------------------------------------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `CHUNK_TOKENS`, `CHUNK_OVERLAP_TOKENS`     | 500, 80                | Chunk size and overlap (tokens are estimated from words)                                                                                  |
 | `TOP_K`                                    | 5                      | Passages sent to the LLM                                                                                                                  |
-| `CANDIDATE_K`                              | 20                     | Candidates per search before fusion / reranking                                                                                           |
-| `RRF_K`                                    | 60                     | Fusion constant                                                                                                                           |
-| `RERANKER_ENABLED`                         | false                  | Turn on cross-encoder reranking                                                                                                           |
+| `CANDIDATE_K`                              | 20                     | Candidates per search before fusion, reranking, and MMR                                                                                |
+| `RRF_K`                                    | 60                     | Fusion constant                                                                                                                      |
+| `MMR_ENABLED`, `MMR_LAMBDA`                | true, 0.7              | Diversify retrieved passages; 1.0 favors relevance only                                                                              |
+| `RERANKER_ENABLED`                         | false                  | Turn on cross-encoder reranking                                                                                                      |
 | `EMBEDDING_MODEL`, `EMBEDDING_DIM`         | bge-small-en-v1.5, 384 | Changing the model usually changes the dimension. The `chunks` table must then be recreated (`docker compose down -v`, or drop the table) |
 | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Groq                   | Any OpenAI-compatible provider. Model names change often, so check your provider's docs                                                   |
 
@@ -155,7 +156,7 @@ Work through these in order. Most are small changes you can measure with `run_ev
 **Retrieval** (`retrieval.py`)
 
 - Compare vector, keyword and hybrid. Find questions where each one fails and the other rescues it.
-- Tune `RRF_K` and `CANDIDATE_K`. Add MMR to reduce near-duplicate passages.
+- Tune `RRF_K` and `CANDIDATE_K`. MMR is enabled by default to reduce near-duplicate passages; compare it with `python -m eval.run_eval --email you@example.com --with-mmr`.
 - Rewrite follow-up questions ("what about the cost?") into standalone ones using the chat history
   before retrieving. Try multi-query and HyDE.
 - Replace `ts_rank` with real BM25 (ParadeDB `pg_search`, or `rank_bm25` in Python).

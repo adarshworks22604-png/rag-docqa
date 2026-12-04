@@ -7,7 +7,8 @@ Every query is filtered by `user_id`, so one user can never retrieve another use
 """
 import re
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from math import sqrt
 from typing import Optional
 
 from sqlalchemy import func, literal_column, select
@@ -28,6 +29,7 @@ class Hit:
     content: str
     score: float  # fusion score (higher is better)
     rerank_score: Optional[float] = None
+    embedding: Optional[list[float]] = field(default=None, repr=False)
 
     @property
     def pages(self) -> str:
@@ -62,6 +64,46 @@ def reciprocal_rank_fusion(rankings: list[list[int]], k: int = 60) -> list[tuple
         for rank, item in enumerate(ranking, start=1):
             scores[item] += 1.0 / (k + rank)
     return sorted(scores.items(), key=lambda pair: (-pair[1], pair[0]))
+
+
+def _cosine_similarity(left: list[float], right: list[float]) -> float:
+    dot = sum(a * b for a, b in zip(left, right))
+    left_norm = sqrt(sum(value * value for value in left))
+    right_norm = sqrt(sum(value * value for value in right))
+    if not left_norm or not right_norm:
+        return 0.0
+    return dot / (left_norm * right_norm)
+
+
+def maximal_marginal_relevance(
+    hits: list[Hit], top_k: int, lambda_mult: float = 0.7
+) -> list[Hit]:
+    """Select high-ranked passages while penalizing semantic similarity to selected passages."""
+    if not 0.0 <= lambda_mult <= 1.0:
+        raise ValueError("lambda_mult must be between 0 and 1")
+    embeddings = []
+    for hit in hits:
+        if hit.embedding is None:
+            raise ValueError("MMR requires an embedding for every hit")
+        embeddings.append(hit.embedding)
+
+    remaining = list(range(len(hits)))
+    selected: list[int] = []
+    while remaining and len(selected) < top_k:
+        best_index = remaining[0]
+        best_score = float("-inf")
+        for index in remaining:
+            relevance = 1.0 - index / max(len(hits), 1)
+            redundancy = max(
+                (_cosine_similarity(embeddings[index], embeddings[chosen]) for chosen in selected),
+                default=0.0,
+            )
+            score = lambda_mult * relevance - (1.0 - lambda_mult) * redundancy
+            if score > best_score:
+                best_index, best_score = index, score
+        selected.append(best_index)
+        remaining.remove(best_index)
+    return [hits[index] for index in selected]
 
 
 _WORD = re.compile(r"[A-Za-z0-9]{2,}")
@@ -109,19 +151,33 @@ def keyword_search(db: Session, user_id: int, question: str, limit: int, documen
     return list(db.scalars(_scoped(stmt, user_id, document_ids)))
 
 
-def _load_hits(db: Session, scored_ids: list[tuple[int, float]]) -> list[Hit]:
+def _load_hits(
+    db: Session, scored_ids: list[tuple[int, float]], include_embeddings: bool = False
+) -> list[Hit]:
     if not scored_ids:
         return []
+    columns = [
+        Chunk.id, Chunk.document_id, Document.filename, Chunk.page_start, Chunk.page_end, Chunk.content
+    ]
+    if include_embeddings:
+        columns.append(Chunk.embedding)
     rows = db.execute(
-        select(
-            Chunk.id, Chunk.document_id, Document.filename, Chunk.page_start, Chunk.page_end, Chunk.content
-        )
+        select(*columns)
         .join(Document, Document.id == Chunk.document_id)
         .where(Chunk.id.in_([chunk_id for chunk_id, _ in scored_ids]))
     ).all()
     by_id = {row.id: row for row in rows}
     return [
-        Hit(row.id, row.document_id, row.filename, row.page_start, row.page_end, row.content, score)
+        Hit(
+            row.id,
+            row.document_id,
+            row.filename,
+            row.page_start,
+            row.page_end,
+            row.content,
+            score,
+            embedding=list(row.embedding) if include_embeddings else None,
+        )
         for chunk_id, score in scored_ids
         if (row := by_id.get(chunk_id)) is not None
     ]
@@ -139,10 +195,12 @@ def retrieve(
     mode: str = "hybrid",  # "vector" | "keyword" | "hybrid"
     top_k: Optional[int] = None,
     rerank: Optional[bool] = None,
+    mmr: Optional[bool] = None,
 ) -> list[Hit]:
     top_k = top_k or settings.top_k
     use_rerank = settings.reranker_enabled if rerank is None else rerank
-    pool = settings.candidate_k if use_rerank else top_k
+    use_mmr = settings.mmr_enabled if mmr is None else mmr
+    pool = settings.candidate_k if use_rerank or use_mmr else top_k
 
     rankings: list[list[int]] = []
     if mode in ("vector", "hybrid"):
@@ -152,10 +210,13 @@ def retrieve(
         rankings.append(keyword_search(db, user_id, question, settings.candidate_k, document_ids))
 
     fused = reciprocal_rank_fusion(rankings, settings.rrf_k)[:pool]
-    hits = _load_hits(db, fused)
+    hits = _load_hits(db, fused, include_embeddings=use_mmr)
 
     if use_rerank and hits:
         from .reranker import rerank as cross_encode
 
-        hits = cross_encode(question, hits, top_k)
+        rerank_top_k = settings.candidate_k if use_mmr else top_k
+        hits = cross_encode(question, hits, rerank_top_k)
+    if use_mmr and hits:
+        hits = maximal_marginal_relevance(hits, top_k, settings.mmr_lambda)
     return hits[:top_k]

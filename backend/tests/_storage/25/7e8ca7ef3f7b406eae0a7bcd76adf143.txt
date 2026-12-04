@@ -1,0 +1,5 @@
+Northwind Customer Handbook
+
+Refund Policy
+Customers with an approved refund request will receive their refund within 5 business days.
+The refund is returned to the original payment method.

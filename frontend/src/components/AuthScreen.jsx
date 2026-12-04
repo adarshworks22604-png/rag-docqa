@@ -8,8 +8,7 @@ export default function AuthScreen({ onSignedIn }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function submit(event) {
-    event.preventDefault();
+  async function authenticate() {
     setError("");
     setBusy(true);
     try {
@@ -17,11 +16,20 @@ export default function AuthScreen({ onSignedIn }) {
       const { access_token } = await call(email.trim(), password);
       session.save(access_token);
       onSignedIn(await api.me());
-    } catch (err) {
-      setError(err.message);
+    } catch {
+      setError(
+        mode === "register"
+          ? "We couldn't create your account. Check your details or try signing in."
+          : "We couldn't sign you in. Check your details and try again."
+      );
     } finally {
       setBusy(false);
     }
+  }
+
+  function submit(event) {
+    event.preventDefault();
+    authenticate();
   }
 
   const registering = mode === "register";
@@ -57,9 +65,12 @@ export default function AuthScreen({ onSignedIn }) {
         </label>
 
         {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
+          <div className="inline-notice auth-error" role="alert">
+            <p>{error}</p>
+            <button type="button" className="notice-retry" onClick={authenticate} disabled={busy}>
+              Retry
+            </button>
+          </div>
         )}
 
         <button className="btn btn-primary btn-block" disabled={busy}>

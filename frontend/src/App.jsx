@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, session } from "./api.js";
 import AuthScreen from "./components/AuthScreen.jsx";
 import Sidebar from "./components/Sidebar.jsx";
@@ -44,16 +44,31 @@ function Workspace({ user, onSignOut }) {
   const [conversationId, setConversationId] = useState(null);
   const [scope, setScope] = useState([]); // document ids to search; empty means all of them
   const [uploading, setUploading] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const uploadedFiles = useRef(new Map());
 
-  const refreshDocuments = useCallback(
-    () => api.documents().then(setDocuments).catch((e) => setNotice(e.message)),
-    []
-  );
-  const refreshConversations = useCallback(
-    () => api.conversations().then(setConversations).catch(() => {}),
-    []
-  );
+  const refreshDocuments = useCallback(async () => {
+    try {
+      setDocuments(await api.documents());
+    } catch {
+      setNotice({
+        message: "We couldn't load your documents. Check your connection and try again.",
+        retry: refreshDocuments,
+      });
+    }
+  }, []);
+
+  const refreshConversations = useCallback(async () => {
+    try {
+      setConversations(await api.conversations());
+    } catch {
+      setNotice({
+        message: "We couldn't load your chats. Check your connection and try again.",
+        retry: refreshConversations,
+      });
+    }
+  }, []);
 
   useEffect(() => {
     refreshDocuments();
@@ -71,28 +86,54 @@ function Workspace({ user, onSignOut }) {
   async function handleUpload(files) {
     if (!files.length) return;
     setUploading(true);
-    setNotice("");
-    const problems = [];
+    setNotice(null);
+    const failedFiles = [];
     for (const file of files) {
       try {
-        await api.upload(file);
-      } catch (err) {
-        problems.push(`${file.name}: ${err.message}`);
+        const document = await api.upload(file);
+        uploadedFiles.current.set(document.id, file);
+      } catch {
+        failedFiles.push(file);
       }
     }
     setUploading(false);
-    if (problems.length) setNotice(problems.join(" "));
+    if (failedFiles.length) {
+      setNotice({
+        message: failedFiles.length === 1
+          ? "We couldn't upload that file. Check its type and size, then retry."
+          : `We couldn't upload ${failedFiles.length} files. Check their type and size, then retry.`,
+        retry: () => handleUpload(failedFiles),
+      });
+    }
     refreshDocuments();
+  }
+
+  async function handleRetryDocument(doc, file) {
+    try {
+      await api.deleteDocument(doc.id);
+      uploadedFiles.current.delete(doc.id);
+      setScope((ids) => ids.filter((id) => id !== doc.id));
+      await handleUpload([file]);
+    } catch {
+      setNotice({
+        message: "We couldn't restart this document. Choose it again to retry.",
+        retry: () => handleRetryDocument(doc, file),
+      });
+    }
   }
 
   async function handleDeleteDocument(doc) {
     if (!window.confirm(`Remove ${doc.filename}? Its indexed passages are deleted too.`)) return;
     try {
       await api.deleteDocument(doc.id);
+      uploadedFiles.current.delete(doc.id);
       setScope((ids) => ids.filter((id) => id !== doc.id));
       refreshDocuments();
-    } catch (err) {
-      setNotice(err.message);
+    } catch {
+      setNotice({
+        message: "We couldn't remove that document. Check your connection and retry.",
+        retry: refreshDocuments,
+      });
     }
   }
 
@@ -101,8 +142,11 @@ function Workspace({ user, onSignOut }) {
       await api.deleteConversation(conversation.id);
       if (conversation.id === conversationId) setConversationId(null);
       refreshConversations();
-    } catch (err) {
-      setNotice(err.message);
+    } catch {
+      setNotice({
+        message: "We couldn't delete that chat. Check your connection and retry.",
+        retry: refreshConversations,
+      });
     }
   }
 
@@ -111,6 +155,14 @@ function Workspace({ user, onSignOut }) {
 
   return (
     <div className="workspace">
+      {sidebarOpen && (
+        <button
+          type="button"
+          className="drawer-backdrop is-open"
+          aria-label="Close navigation menu"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
       <Sidebar
         user={user}
         documents={documents}
@@ -119,13 +171,24 @@ function Workspace({ user, onSignOut }) {
         scope={scope}
         uploading={uploading}
         notice={notice}
-        onDismissNotice={() => setNotice("")}
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        onRetryNotice={() => {
+          const retry = notice?.retry;
+          setNotice(null);
+          retry?.();
+        }}
+        onDismissNotice={() => setNotice(null)}
         onUpload={handleUpload}
         onToggleScope={toggleScope}
         onDeleteDocument={handleDeleteDocument}
+        onRetryDocument={handleRetryDocument}
         onSelectConversation={setConversationId}
         onDeleteConversation={handleDeleteConversation}
-        onNewChat={() => setConversationId(null)}
+        onNewChat={() => {
+          setConversationId(null);
+          setSidebarOpen(false);
+        }}
         onSignOut={onSignOut}
       />
       <Chat
@@ -133,6 +196,7 @@ function Workspace({ user, onSignOut }) {
         scope={scope}
         onClearScope={() => setScope([])}
         conversationId={conversationId}
+        onOpenSidebar={() => setSidebarOpen(true)}
         onConversationCreated={(id) => {
           setConversationId(id);
           refreshConversations();

@@ -117,6 +117,7 @@ Everything is in `backend/app/config.py` and can be overridden in `backend/.env`
 | `RERANKER_ENABLED`                         | false                  | Turn on cross-encoder reranking                                                                                                      |
 | `EMBEDDING_MODEL`, `EMBEDDING_DIM`         | bge-small-en-v1.5, 384 | Changing the model usually changes the dimension. The `chunks` table must then be recreated (`docker compose down -v`, or drop the table) |
 | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Groq                   | Any OpenAI-compatible provider. Model names change often, so check your provider's docs                                                   |
+| `CORS_ORIGINS`                             | localhost + 127.0.0.1  | Comma-separated frontend origins allowed by the backend                                                                               |
 
 ## Tests and evaluation
 

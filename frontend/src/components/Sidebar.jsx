@@ -1,35 +1,50 @@
 import { useRef, useState } from "react";
 
+function Icon({ name }) {
+  const paths = {
+    plus: <><path d="M12 5v14M5 12h14" /></>,
+    trash: <><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /><path d="M10 11v5M14 11v5" /></>,
+    close: <><path d="m6 6 12 12M18 6 6 18" /></>,
+    upload: <><path d="M12 16V4M7 9l5-5 5 5" /><path d="M5 14v5h14v-5" /></>,
+  };
+  return (
+    <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {paths[name]}
+    </svg>
+  );
+}
+
 function UploadBox({ onFiles, busy }) {
   const input = useRef(null);
   const [over, setOver] = useState(false);
   return (
     <div
       className={`dropzone${over ? " is-over" : ""}`}
-      onDragOver={(e) => {
-        e.preventDefault();
+      onDragOver={(event) => {
+        event.preventDefault();
         setOver(true);
       }}
       onDragLeave={() => setOver(false)}
-      onDrop={(e) => {
-        e.preventDefault();
+      onDrop={(event) => {
+        event.preventDefault();
         setOver(false);
-        onFiles([...e.dataTransfer.files]);
+        onFiles([...event.dataTransfer.files]);
       }}
     >
-      <button type="button" className="btn btn-primary" disabled={busy} onClick={() => input.current.click()}>
-        {busy ? "Uploading" : "Upload documents"}
+      <button type="button" className="upload-button" disabled={busy} onClick={() => input.current?.click()}>
+        <Icon name="upload" />
+        <span>{busy ? "Uploading..." : "Upload documents"}</span>
       </button>
-      <p>or drop PDF, Word and text files here</p>
+      <p>Drop PDF, Word, text, or Markdown files here</p>
       <input
         ref={input}
         type="file"
         multiple
         hidden
         accept=".pdf,.docx,.txt,.md"
-        onChange={(e) => {
-          onFiles([...e.target.files]);
-          e.target.value = "";
+        onChange={(event) => {
+          onFiles([...event.target.files]);
+          event.target.value = "";
         }}
       />
     </div>
@@ -37,27 +52,16 @@ function UploadBox({ onFiles, busy }) {
 }
 
 function DocumentStatus({ doc }) {
-  if (doc.status === "ready") {
-    const pages = `${doc.num_pages} ${doc.num_pages === 1 ? "page" : "pages"}`;
-    return (
-      <span className="status">
-        <span className="dot dot-ready" />
-        Ready, {pages}, {doc.num_chunks} passages
-      </span>
-    );
-  }
-  if (doc.status === "failed") {
-    return (
-      <span className="status">
-        <span className="dot dot-failed" />
-        Could not be processed
-      </span>
-    );
-  }
+  const labels = {
+    ready: "Ready",
+    queued: "Queued",
+    processing: "Indexing",
+    failed: "Failed",
+  };
   return (
-    <span className="status">
-      <span className="dot dot-busy" />
-      {doc.status === "queued" ? "Waiting to start" : "Reading and indexing"}
+    <span className={`status status-${doc.status}`}>
+      <span className={`dot dot-${doc.status === "ready" ? "ready" : doc.status === "failed" ? "failed" : "busy"}`} />
+      <span className="status-label">{labels[doc.status] || "Pending"}</span>
     </span>
   );
 }
@@ -70,50 +74,83 @@ export default function Sidebar({
   scope,
   uploading,
   notice,
+  isOpen,
+  onClose,
+  onRetryNotice,
   onDismissNotice,
   onUpload,
   onToggleScope,
   onDeleteDocument,
+  onRetryDocument,
   onSelectConversation,
   onDeleteConversation,
   onNewChat,
   onSignOut,
 }) {
+  const retryInput = useRef(null);
+  const [retryDocument, setRetryDocument] = useState(null);
+
+  function chooseReplacement(doc) {
+    setRetryDocument(doc);
+    retryInput.current?.click();
+  }
+
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar${isOpen ? " is-open" : ""}`} aria-label="Workspace navigation">
+      <input
+        ref={retryInput}
+        type="file"
+        hidden
+        accept=".pdf,.docx,.txt,.md"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file && retryDocument) onRetryDocument(retryDocument, file);
+          setRetryDocument(null);
+          event.target.value = "";
+        }}
+      />
       <header className="side-head">
-        <span className="brand">DocQA</span>
-        <div className="who">
-          <span className="who-email" title={user.email}>
-            {user.email}
-          </span>
-          <button className="link" onClick={onSignOut}>
-            Sign out
+        <div className="brand-row">
+          <span className="brand-mark" aria-hidden="true">D</span>
+          <span className="brand">DocQA</span>
+          <button type="button" className="icon-button sidebar-close" aria-label="Close menu" onClick={onClose}>
+            <Icon name="close" />
           </button>
+        </div>
+        <div className="who">
+          <span className="who-email" title={user.email}>{user.email}</span>
+          <button type="button" className="link" onClick={onSignOut}>Sign out</button>
         </div>
       </header>
 
       <section className="side-block">
+        <button type="button" className="new-chat-button" onClick={onNewChat}>
+          <Icon name="plus" />
+          <span>New chat</span>
+        </button>
         <UploadBox onFiles={onUpload} busy={uploading} />
         {notice && (
-          <p className="error" role="alert">
-            {notice}{" "}
-            <button className="link" onClick={onDismissNotice}>
-              Dismiss
-            </button>
-          </p>
+          <div className="inline-notice upload-notice" role="alert">
+            <p>{notice.message}</p>
+            <div className="notice-actions">
+              {notice.retry && (
+                <button type="button" className="notice-retry" onClick={onRetryNotice}>Retry</button>
+              )}
+              <button type="button" className="notice-dismiss" onClick={onDismissNotice}>Dismiss</button>
+            </div>
+          </div>
         )}
       </section>
 
       <section className="side-block side-docs">
         <h2>Documents</h2>
         {documents.length === 0 ? (
-          <p className="empty">No documents yet. Upload one to start asking questions.</p>
+          <p className="empty">Your uploaded files will appear here.</p>
         ) : (
           <ul className="doc-list">
             {documents.map((doc) => (
-              <li key={doc.id} className={scope.includes(doc.id) ? "doc is-scoped" : "doc"}>
-                <label className="doc-main">
+              <li key={doc.id} className={`doc${scope.includes(doc.id) ? " is-scoped" : ""}`}>
+                <div className="doc-row">
                   <input
                     type="checkbox"
                     checked={scope.includes(doc.id)}
@@ -121,17 +158,29 @@ export default function Sidebar({
                     onChange={() => onToggleScope(doc.id)}
                     aria-label={`Only search ${doc.filename}`}
                   />
-                  <span className="doc-name" title={doc.filename}>
-                    {doc.filename}
-                  </span>
-                </label>
-                <div className="doc-meta">
+                  <span className="doc-name" title={doc.filename}>{doc.filename}</span>
                   <DocumentStatus doc={doc} />
-                  <button className="link danger" onClick={() => onDeleteDocument(doc)}>
-                    Remove
+                  <button
+                    type="button"
+                    className="icon-button remove-button"
+                    title={`Remove ${doc.filename}`}
+                    aria-label={`Remove ${doc.filename}`}
+                    onClick={() => onDeleteDocument(doc)}
+                  >
+                    <Icon name="trash" />
                   </button>
                 </div>
-                {doc.status === "failed" && doc.error && <p className="doc-error">{doc.error}</p>}
+                {doc.status === "ready" && (
+                  <p className="doc-meta">
+                    {doc.num_pages} {doc.num_pages === 1 ? "page" : "pages"} · {doc.num_chunks} passages
+                  </p>
+                )}
+                {doc.status === "failed" && (
+                  <div className="doc-error">
+                    <p>We couldn't process this file. Choose it again to retry.</p>
+                    <button type="button" className="link" onClick={() => chooseReplacement(doc)}>Retry</button>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -139,27 +188,35 @@ export default function Sidebar({
       </section>
 
       <section className="side-block side-chats">
-        <div className="row">
-          <h2>Chats</h2>
-          <button className="link" onClick={onNewChat}>
-            New chat
-          </button>
-        </div>
+        <h2>Recent chats</h2>
         {conversations.length === 0 ? (
           <p className="empty">Your questions will be saved here.</p>
         ) : (
           <ul className="chat-list">
-            {conversations.map((c) => (
-              <li key={c.id} className={c.id === conversationId ? "chat-item is-active" : "chat-item"}>
-                <button className="chat-title" onClick={() => onSelectConversation(c.id)} title={c.title}>
-                  {c.title}
+            {conversations.map((conversation) => (
+              <li
+                key={conversation.id}
+                className={`chat-item${conversation.id === conversationId ? " is-active" : ""}`}
+              >
+                <button
+                  type="button"
+                  className="chat-title"
+                  onClick={() => {
+                    onSelectConversation(conversation.id);
+                    onClose();
+                  }}
+                  title={conversation.title}
+                >
+                  {conversation.title}
                 </button>
                 <button
-                  className="link danger"
-                  onClick={() => onDeleteConversation(c)}
-                  aria-label={`Delete chat ${c.title}`}
+                  type="button"
+                  className="icon-button chat-delete"
+                  onClick={() => onDeleteConversation(conversation)}
+                  aria-label={`Delete chat ${conversation.title}`}
+                  title="Delete chat"
                 >
-                  Delete
+                  <Icon name="trash" />
                 </button>
               </li>
             ))}

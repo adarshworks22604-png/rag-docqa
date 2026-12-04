@@ -78,6 +78,21 @@ def test_requires_login(client):
     assert client.post("/chat/stream", json={"question": "hi"}).status_code == 401
 
 
+@pytest.mark.parametrize("origin", ["http://localhost:5173", "http://127.0.0.1:5173"])
+def test_cors_preflight_allows_local_frontend_origins(client, origin):
+    response = client.options(
+        "/auth/register",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == origin
+
+
 def test_wrong_password_is_rejected(client):
     email = f"{uuid.uuid4().hex[:10]}@example.com"
     client.post("/auth/register", json={"email": email, "password": "correct-horse"})

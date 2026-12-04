@@ -1,0 +1,422 @@
+[
+  {
+    "question": "What is the effect of CN-04?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["CN-04"],
+    "must_cite": true
+  },
+  {
+    "question": "Which CloudSuite order was cancelled?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["Cancelled"],
+    "must_cite": true
+  },
+  {
+    "question": "What is the total sales amount recorded by Vertex Sales?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["sales"],
+    "must_cite": true
+  },
+  {
+    "question": "Which financial year does the sales register cover?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["FY2026"],
+    "must_cite": true
+  },
+  {
+    "question": "What is the invoice number associated with the highest-value transaction?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["invoice"],
+    "must_cite": true
+  },
+  {
+    "question": "Which customer has the highest purchase value?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["customer"],
+    "must_cite": true
+  },
+  {
+    "question": "List all customers mentioned in the sales register.",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["customer"],
+    "must_cite": true
+  },
+  {
+    "question": "Which customer purchased CloudSuite?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["CloudSuite"],
+    "must_cite": true
+  },
+  {
+    "question": "What products or services are listed in the sales register?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["products"],
+    "must_cite": true
+  },
+  {
+    "question": "Which invoice contains the largest sales transaction?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["invoice"],
+    "must_cite": true
+  },
+  {
+    "question": "How many invoices are recorded in the document?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["invoice"],
+    "must_cite": true
+  },
+  {
+    "question": "Which invoices have outstanding payments?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["outstanding"],
+    "must_cite": true
+  },
+  {
+    "question": "Identify all cancelled transactions.",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["Cancelled"],
+    "must_cite": true
+  },
+  {
+    "question": "What was the reason for the CloudSuite order cancellation?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["CloudSuite"],
+    "must_cite": true
+  },
+  {
+    "question": "What is the total value of cancelled orders?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["Cancelled"],
+    "must_cite": true
+  },
+  {
+    "question": "Which credit notes are recorded in the register?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["credit"],
+    "must_cite": true
+  },
+  {
+    "question": "What is the monetary value of credit note CN-04?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["CN-04"],
+    "must_cite": true
+  },
+  {
+    "question": "Which invoice is associated with credit note CN-04?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["CN-04"],
+    "must_cite": true
+  },
+  {
+    "question": "Was credit note CN-04 issued as a full or partial adjustment?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["CN-04"],
+    "must_cite": true
+  },
+  {
+    "question": "How do credit notes affect the company's net sales?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["credit"],
+    "must_cite": true
+  },
+  {
+    "question": "Which customer received a credit adjustment?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["credit"],
+    "must_cite": true
+  },
+  {
+    "question": "What is the total amount of credit adjustments?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["credit"],
+    "must_cite": true
+  },
+  {
+    "question": "Which transactions have zero outstanding balance?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["balance"],
+    "must_cite": true
+  },
+  {
+    "question": "Which customers have pending payments?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["pending"],
+    "must_cite": true
+  },
+  {
+    "question": "What is the total outstanding receivable amount?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["outstanding"],
+    "must_cite": true
+  },
+  {
+    "question": "Which invoice has the highest outstanding balance?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["outstanding"],
+    "must_cite": true
+  },
+  {
+    "question": "Identify all fully paid invoices.",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["paid"],
+    "must_cite": true
+  },
+  {
+    "question": "Are there any overdue customer payments?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["overdue"],
+    "must_cite": true
+  },
+  {
+    "question": "What is the payment status of the CloudSuite transaction?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["CloudSuite"],
+    "must_cite": true
+  },
+  {
+    "question": "Which customer has the largest outstanding amount?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["outstanding"],
+    "must_cite": true
+  },
+  {
+    "question": "Which month recorded the highest sales?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["sales"],
+    "must_cite": true
+  },
+  {
+    "question": "What were the sales figures for each quarter?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["quarter"],
+    "must_cite": true
+  },
+  {
+    "question": "Which quarter had the lowest sales?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["quarter"],
+    "must_cite": true
+  },
+  {
+    "question": "List all transactions recorded in January 2026.",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["January"],
+    "must_cite": true
+  },
+  {
+    "question": "What was the total sales revenue in March 2026?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["March"],
+    "must_cite": true
+  },
+  {
+    "question": "Which month had the highest number of invoices?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["invoice"],
+    "must_cite": true
+  },
+  {
+    "question": "What is the average invoice value?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["invoice"],
+    "must_cite": true
+  },
+  {
+    "question": "What is the smallest transaction recorded?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["transaction"],
+    "must_cite": true
+  },
+  {
+    "question": "What is the largest transaction recorded?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["transaction"],
+    "must_cite": true
+  },
+  {
+    "question": "Which invoice was issued most recently?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["invoice"],
+    "must_cite": true
+  },
+  {
+    "question": "Which invoice was issued earliest in FY2026?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["invoice"],
+    "must_cite": true
+  },
+  {
+    "question": "What is the total tax collected on sales?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["tax"],
+    "must_cite": true
+  },
+  {
+    "question": "Which transactions have the highest tax amount?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["tax"],
+    "must_cite": true
+  },
+  {
+    "question": "What is the tax rate applied to the transactions?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["tax"],
+    "must_cite": true
+  },
+  {
+    "question": "Are there any invoices with tax adjustments?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["tax"],
+    "must_cite": true
+  },
+  {
+    "question": "Which customers made multiple purchases?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["customer"],
+    "must_cite": true
+  },
+  {
+    "question": "Which customer has the highest number of transactions?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["customer"],
+    "must_cite": true
+  },
+  {
+    "question": "Compare the purchase values of the top three customers.",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["customer"],
+    "must_cite": true
+  },
+  {
+    "question": "Which customer contributed the lowest revenue?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["customer"],
+    "must_cite": true
+  },
+  {
+    "question": "What is the total revenue generated from CloudSuite?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["CloudSuite"],
+    "must_cite": true
+  },
+  {
+    "question": "Which product generated the highest revenue?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["product"],
+    "must_cite": true
+  },
+  {
+    "question": "Which product has the lowest sales value?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["product"],
+    "must_cite": true
+  },
+  {
+    "question": "Are there any duplicate invoice numbers?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["invoice"],
+    "must_cite": true
+  },
+  {
+    "question": "Identify transactions that were adjusted after invoicing.",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["credit"],
+    "must_cite": true
+  },
+  {
+    "question": "What is the difference between gross sales and net sales?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["sales"],
+    "must_cite": true
+  },
+  {
+    "question": "Which invoices have been partially paid?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["paid"],
+    "must_cite": true
+  },
+  {
+    "question": "Are there any discrepancies between invoice totals and payments received?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["invoice"],
+    "must_cite": true
+  },
+  {
+    "question": "Summarize the financial performance of Vertex Sales for FY2026.",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["FY2026"],
+    "must_cite": true
+  },
+  {
+    "question": "What are the major financial risks visible in the sales register?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["outstanding"],
+    "must_cite": true
+  },
+  {
+    "question": "Which transactions require follow-up from the accounts team?",
+    "document": "Vertex_Sales_Register_FY2026.pdf",
+    "expected_route": "rag",
+    "must_contain": ["outstanding"],
+    "must_cite": true
+  }
+]

@@ -28,13 +28,14 @@ class Settings(BaseSettings):
     embedding_dim: int = 384  # must match the model; changing it means recreating the chunks table
 
     # --- Retrieval ----------------------------------------------------------
-    top_k: int = 5  # passages sent to the LLM
-    candidate_k: int = 20  # candidates fetched per search before fusion / reranking
+    top_k: int = 4  # passages sent to the LLM
+    candidate_k: int = 20  # candidates fetched per search before fusion
+    rerank_candidates: int = 15  # fused results passed to the reranker
     rrf_k: int = 60  # Reciprocal Rank Fusion constant
-    mmr_enabled: bool = True
+    mmr_enabled: bool = False  # off so the reranker decides the final order
     mmr_lambda: float = 0.7  # relevance/diversity balance; 1.0 means relevance only
-    reranker_enabled: bool = False
-    reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
+    reranker_enabled: bool = True
+    reranker_model: str = "BAAI/bge-reranker-v2-m3"
 
     # --- LLM (any OpenAI-compatible chat API) ---------------------------------
     llm_base_url: str = "https://api.groq.com/openai/v1"

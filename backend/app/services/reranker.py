@@ -1,37 +1,24 @@
-"""Optional second-stage ranking with a cross-encoder.
-
-Search (vector / keyword) is fast but coarse: query and passage are scored separately.
-A cross-encoder reads the query and one passage *together*, which is slower but much more
-accurate, so we only run it on the ~20 candidates that survived the first stage.
-
-By default the cross-encoder does not replace the first-stage order. Both rankings are
-merged with Reciprocal Rank Fusion, so a chunk must score well in both to win. This keeps
-a weak reranker (for example one trained on prose, run over table-heavy documents) from
-throwing away chunks that keyword and vector search agreed on.
-"""
+"""Second-stage ranking with a small local cross-encoder."""
 from functools import lru_cache
 
 from ..config import settings
 
+MODEL_NAME = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+
 
 @lru_cache(maxsize=1)
 def _load():
-    from fastembed.rerank.cross_encoder import TextCrossEncoder
+    from sentence_transformers import CrossEncoder
 
-    return TextCrossEncoder(model_name=settings.reranker_model)
+    return CrossEncoder(MODEL_NAME, max_length=512)
 
 
-def rerank(query: str, hits: list, top_k: int, blend: bool = True) -> list:
-    """Re-order `hits` (objects with `.chunk_id`, `.content` and `.rerank_score` attributes).
-
-    `hits` must arrive in first-stage (fusion) order. With blend=True the final order
-    combines that order with the cross-encoder order; with blend=False it is the
-    cross-encoder order alone.
-    """
+def rerank(query: str, hits: list, top_k: int, blend: bool = False) -> list:
+    """Re-order `hits`, which must arrive in first-stage (fusion) order."""
     if not hits:
         return hits
 
-    scores = list(_load().rerank(query, [h.content for h in hits]))
+    scores = _load().predict([(query, h.content) for h in hits])
     for hit, score in zip(hits, scores):
         hit.rerank_score = float(score)
 

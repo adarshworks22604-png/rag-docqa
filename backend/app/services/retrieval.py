@@ -3,6 +3,7 @@
     question ──┬─> vector search   (meaning:  "refund" ~ "money back")      ─┐
                └─> keyword search  (exact terms: names, IDs, error codes)   ─┴─> RRF fusion ─> [rerank] ─> top_k
 
+Exact IDs (ORD-1084, CN-04) are also looked up directly and placed first.
 Every query is filtered by `user_id`, so one user can never retrieve another user's chunks.
 """
 import re
@@ -107,6 +108,7 @@ def maximal_marginal_relevance(
 
 
 _WORD = re.compile(r"[A-Za-z0-9]{2,}")
+_ID = re.compile(r"\b[A-Za-z]{2,}-\d+\b")
 
 
 def build_or_tsquery(question: str) -> str:
@@ -149,6 +151,15 @@ def keyword_search(db: Session, user_id: int, question: str, limit: int, documen
         .limit(limit)
     )
     return list(db.scalars(_scoped(stmt, user_id, document_ids)))
+
+
+def exact_id_search(db: Session, user_id: int, question: str, limit: int, document_ids=None) -> list[int]:
+    """Chunks that literally contain an ID mentioned in the question."""
+    found: list[int] = []
+    for code in _ID.findall(question):
+        stmt = select(Chunk.id).where(Chunk.content.ilike(f"%{code}%")).order_by(Chunk.id).limit(limit)
+        found += db.scalars(_scoped(stmt, user_id, document_ids))
+    return list(dict.fromkeys(found))
 
 
 def _load_hits(
@@ -200,7 +211,7 @@ def retrieve(
     top_k = top_k or settings.top_k
     use_rerank = settings.reranker_enabled if rerank is None else rerank
     use_mmr = settings.mmr_enabled if mmr is None else mmr
-    pool = settings.candidate_k if use_rerank or use_mmr else top_k
+    pool = max(settings.rerank_candidates, top_k) if use_rerank or use_mmr else top_k
 
     rankings: list[list[int]] = []
     if mode in ("vector", "hybrid"):
@@ -215,8 +226,16 @@ def retrieve(
     if use_rerank and hits:
         from .reranker import rerank as cross_encode
 
-        rerank_top_k = settings.candidate_k if use_mmr else top_k
+        rerank_top_k = len(hits) if use_mmr else top_k
         hits = cross_encode(question, hits, rerank_top_k)
     if use_mmr and hits:
         hits = maximal_marginal_relevance(hits, top_k, settings.mmr_lambda)
+
+    # Exact ID matches go first, so the reranker cannot push them out.
+    if mode != "vector":
+        exact = exact_id_search(db, user_id, question, top_k, document_ids)
+        if exact:
+            first = _load_hits(db, [(chunk_id, 1.0) for chunk_id in exact])
+            seen = {h.chunk_id for h in first}
+            hits = first + [h for h in hits if h.chunk_id not in seen]
     return hits[:top_k]

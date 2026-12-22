@@ -43,6 +43,22 @@ class ChatRequest(BaseModel):
     document_ids: Optional[list[int]] = None
 
 
+class Citation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    doc: str
+    page: int
+    quote: str
+
+
+class GroundedAnswer(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    answer: str
+    citations: list[Citation]
+    is_grounded: bool
+
+
 class ConversationOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

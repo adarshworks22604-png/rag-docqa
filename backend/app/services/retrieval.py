@@ -30,6 +30,7 @@ class Hit:
     content: str
     score: float  # fusion score (higher is better)
     rerank_score: Optional[float] = None
+    exact_match: bool = False
     embedding: Optional[list[float]] = field(default=None, repr=False)
 
     @property
@@ -236,6 +237,16 @@ def retrieve(
         exact = exact_id_search(db, user_id, question, top_k, document_ids)
         if exact:
             first = _load_hits(db, [(chunk_id, 1.0) for chunk_id in exact])
+            for h in first:
+                h.exact_match = True
             seen = {h.chunk_id for h in first}
             hits = first + [h for h in hits if h.chunk_id not in seen]
     return hits[:top_k]
+
+
+def filter_relevant(hits: list[Hit]) -> list[Hit]:
+    """Drop weak passages. Exact ID matches and unscored hits (reranker off) are kept."""
+    return [
+        h for h in hits
+        if h.exact_match or h.rerank_score is None or h.rerank_score >= settings.min_rerank_score
+    ]

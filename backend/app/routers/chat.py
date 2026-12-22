@@ -3,6 +3,7 @@
 POST /chat/stream answers with Server-Sent Events, in this order:
 
     event: meta     {"conversation_id": 7}
+    event: cache    {"hit": false}
     event: sources  [{"n": 1, "filename": "...", "page_start": 3, ...}, ...]   <- empty on refusal
     event: token    {"text": "Refunds are ..."}                                <- the whole answer
     event: answer   {"answer": "...", "citations": [...], "is_grounded": true}
@@ -21,8 +22,10 @@ from sqlalchemy.orm import Session
 from ..config import settings
 from ..db import SessionLocal, get_db
 from ..deps import current_user
-from ..models import Conversation, Message, User
-from ..schemas import ChatRequest, ConversationOut, MessageOut
+from ..models import Conversation, Document, Message, User
+from ..schemas import ChatRequest, ConversationOut, GroundedAnswer, MessageOut
+from ..services import cache
+from ..services.embeddings import get_embedder
 from ..services.grounding import refusal
 from ..services.llm import friendly_error, generate_answer, rewrite_question
 from ..services.prompts import NO_DOCUMENTS_MESSAGE
@@ -81,23 +84,38 @@ def stream_chat(body: ChatRequest, user: User = Depends(current_user)):
                 yield sse("meta", {"conversation_id": conversation.id})
 
                 try:
-                    # 1) retrieve, using a standalone version of follow-up questions
+                    # 1) make follow-up questions standalone
                     query = rewrite_question(body.question, history)
                     log.info("search query: %s", query)
-                    hits = retrieve(db, user_id, query, document_ids=body.document_ids)
-                    relevant = filter_relevant(hits)
 
-                    # 2) generate
-                    if not hits:
-                        result = refusal()
-                        result.answer = NO_DOCUMENTS_MESSAGE
-                    elif not relevant:
-                        result = refusal()
+                    # 2) semantic cache, scoped to the documents this question can search
+                    stmt = select(Document.id).where(Document.user_id == user_id, Document.status == "ready")
+                    if body.document_ids:
+                        stmt = stmt.where(Document.id.in_(body.document_ids))
+                    key = cache.make_key(user_id, list(db.scalars(stmt)))
+                    vector = get_embedder().embed_query(query)
+                    cached = cache.lookup(key, query, vector)
+                    yield sse("cache", {"hit": cached is not None})
+
+                    if cached:
+                        result = GroundedAnswer(**cached["result"])
+                        sources = cached["sources"]
                     else:
-                        result = generate_answer(query, relevant, history)
+                        # 3) retrieve and generate
+                        hits = retrieve(db, user_id, query, document_ids=body.document_ids)
+                        relevant = filter_relevant(hits)
+                        if not hits:
+                            result = refusal()
+                            result.answer = NO_DOCUMENTS_MESSAGE
+                        elif not relevant:
+                            result = refusal()
+                        else:
+                            result = generate_answer(query, relevant, history)
 
-                    if result.is_grounded:
-                        sources = [hit.to_source(n) for n, hit in enumerate(relevant, start=1)]
+                        if result.is_grounded:
+                            sources = [hit.to_source(n) for n, hit in enumerate(relevant, start=1)]
+                            # Only verified answers are cached, never refusals.
+                            cache.store(key, query, vector, result.model_dump(), sources)
                     yield sse("sources", sources)
                     answer_parts.append(result.answer)
                     yield sse("token", {"text": result.answer})

@@ -40,6 +40,13 @@ class Settings(BaseSettings):
     # Raw ms-marco-MiniLM score; passages below this are dropped. Tune with your eval set.
     min_rerank_score: float = -4.0
 
+    # --- Semantic cache (Redis) ---------------------------------------------
+    cache_enabled: bool = True
+    redis_url: str = "redis://localhost:6379/0"
+    cache_similarity: float = 0.95
+    cache_ttl_seconds: int = 3600
+    cache_max_entries: int = 200  # per user and document set
+
     # --- LLM (any OpenAI-compatible chat API) ---------------------------------
     llm_base_url: str = "https://api.groq.com/openai/v1"
     llm_api_key: str = ""

@@ -1,0 +1,282 @@
+[
+  {
+    "id": "F01",
+    "category": "factual",
+    "question": "What is Amit Verma's employee ID and home region?",
+    "expected_answer": "Amit Verma is employee S101 and his home region is North.",
+    "source_pages": [1],
+    "should_refuse": false,
+    "expected_names": ["Amit Verma"],
+    "expected_values": ["S101", "North"]
+  },
+  {
+    "id": "F02",
+    "category": "factual",
+    "question": "What was Amit Verma's Q1 Net Revenue?",
+    "expected_answer": "Amit Verma's Q1 Net Revenue was INR 10,57,800.",
+    "source_pages": [2],
+    "should_refuse": false,
+    "expected_names": ["Amit Verma"],
+    "expected_values": ["1057800"]
+  },
+  {
+    "id": "F03",
+    "category": "factual",
+    "question": "What was Amit Varma's Q1 Net Revenue?",
+    "expected_answer": "Amit Varma's Q1 Net Revenue was INR 15,32,000.",
+    "source_pages": [4],
+    "should_refuse": false,
+    "expected_names": ["Amit Varma"],
+    "expected_values": ["1532000"]
+  },
+  {
+    "id": "F04",
+    "category": "factual",
+    "question": "How does the register define Net Revenue, and which order statuses are excluded?",
+    "expected_answer": "Net Revenue sums the Net Amount of Delivered orders after Correction Notices. Cancelled, Returned, and Pending orders are excluded.",
+    "source_pages": [1],
+    "should_refuse": false,
+    "expected_names": [],
+    "expected_values": ["Delivered", "Cancelled", "Returned", "Pending"]
+  },
+  {
+    "id": "F05",
+    "category": "factual",
+    "question": "What was Rohan Mehta's largest delivered deal after corrections?",
+    "expected_answer": "Rohan Mehta's largest delivered deal was ORD-1078 for Sapphire Jewels, worth INR 8,50,000.",
+    "source_pages": [8],
+    "should_refuse": false,
+    "expected_names": ["Rohan Mehta", "Sapphire Jewels"],
+    "expected_values": ["ORD-1078", "850000"]
+  },
+  {
+    "id": "F06",
+    "category": "factual",
+    "question": "What was Mohd. Faizan's total Net Revenue for FY2026?",
+    "expected_answer": "Mohd. Faizan's total Net Revenue was INR 22,44,600.",
+    "source_pages": [15],
+    "should_refuse": false,
+    "expected_names": ["Mohd. Faizan"],
+    "expected_values": ["2244600"]
+  },
+  {
+    "id": "C01",
+    "category": "correction_notice",
+    "question": "What quantity and net amount does CN-01 correct for ORD-1067?",
+    "expected_answer": "CN-01 reduces ORD-1067's quantity from 59 to 56, making its corrected Net Amount INR 8,40,000.",
+    "source_pages": [1, 8],
+    "should_refuse": false,
+    "expected_names": ["Rohan Mehta"],
+    "expected_values": ["CN-01", "ORD-1067", "56", "840000"]
+  },
+  {
+    "id": "C02",
+    "category": "correction_notice",
+    "question": "What is the corrected discount and net amount for ORD-1094 under CN-02?",
+    "expected_answer": "CN-02 changes ORD-1094's discount to 15%, giving a corrected Net Amount of INR 1,40,250.",
+    "source_pages": [1, 9],
+    "should_refuse": false,
+    "expected_names": ["Sneha Iyer"],
+    "expected_values": ["CN-02", "ORD-1094", "15%", "140250"]
+  },
+  {
+    "id": "C03",
+    "category": "correction_notice",
+    "question": "What is ORD-1126's corrected status under CN-03, and does it count toward Net Revenue?",
+    "expected_answer": "CN-03 changes ORD-1126 from Delivered to Cancelled, so it is excluded from Net Revenue.",
+    "source_pages": [1],
+    "should_refuse": false,
+    "expected_names": ["Karan Singh"],
+    "expected_values": ["CN-03", "ORD-1126", "Cancelled"]
+  },
+  {
+    "id": "C04",
+    "category": "correction_notice",
+    "question": "After CN-04, what quantity and Net Amount should be used for ORD-1032?",
+    "expected_answer": "CN-04 corrects ORD-1032 to a quantity of 5 and a Net Amount of INR 1,40,800.",
+    "source_pages": [1, 4],
+    "should_refuse": false,
+    "expected_names": ["Amit Varma"],
+    "expected_values": ["CN-04", "ORD-1032", "5", "140800"]
+  },
+  {
+    "id": "C05",
+    "category": "correction_notice",
+    "question": "What is Rohan Mehta's corrected Q1 Net Revenue, and which correction notice affects it?",
+    "expected_answer": "CN-01 affects Rohan Mehta's Q1 results; his corrected Q1 Net Revenue is INR 25,84,480.",
+    "source_pages": [1, 8],
+    "should_refuse": false,
+    "expected_names": ["Rohan Mehta"],
+    "expected_values": ["CN-01", "2584480"]
+  },
+  {
+    "id": "N01",
+    "category": "similar_names",
+    "question": "Give the employee IDs and home regions for both Amit Verma and Amit Varma.",
+    "expected_answer": "Amit Verma is S101 in the North; Amit Varma is S102 in the South.",
+    "source_pages": [1],
+    "should_refuse": false,
+    "expected_names": ["Amit Verma", "Amit Varma"],
+    "expected_values": ["S101", "North", "S102", "South"]
+  },
+  {
+    "id": "N02",
+    "category": "similar_names",
+    "question": "Which of the two Amits is based in the South, and what is that employee's ID?",
+    "expected_answer": "Amit Varma (S102) is based in the South.",
+    "source_pages": [1],
+    "should_refuse": false,
+    "expected_names": ["Amit Varma"],
+    "expected_values": ["S102", "South"]
+  },
+  {
+    "id": "N03",
+    "category": "similar_names",
+    "question": "Compare Amit Verma's and Amit Varma's Q1 Net Revenue. Who had more, and by how much?",
+    "expected_answer": "Amit Varma had more: INR 15,32,000 versus Amit Verma's INR 10,57,800, a difference of INR 4,74,200.",
+    "source_pages": [2, 4],
+    "should_refuse": false,
+    "expected_names": ["Amit Verma", "Amit Varma"],
+    "expected_values": ["1532000", "1057800", "474200"]
+  },
+  {
+    "id": "N04",
+    "category": "similar_names",
+    "question": "Are Amit Verma and Amit Varma the same employee? Distinguish them by ID and home region.",
+    "expected_answer": "No. Amit Verma is S101 in the North, while Amit Varma is S102 in the South; they are unrelated employees.",
+    "source_pages": [1],
+    "should_refuse": false,
+    "expected_names": ["Amit Verma", "Amit Varma"],
+    "expected_values": ["S101", "North", "S102", "South"]
+  },
+  {
+    "id": "X01",
+    "category": "cross_document_comparison",
+    "question": "Compare Priya Nair's and Amit Verma's Q1 Net Revenue. Who had more and by how much?",
+    "expected_answer": "Priya Nair had more: INR 13,78,575 versus Amit Verma's INR 10,57,800, a difference of INR 3,20,775.",
+    "source_pages": [2, 6],
+    "should_refuse": false,
+    "expected_names": ["Priya Nair", "Amit Verma"],
+    "expected_values": ["1378575", "1057800", "320775"]
+  },
+  {
+    "id": "X02",
+    "category": "cross_document_comparison",
+    "question": "Compare Divya Reddy's and Mohd. Faizan's total Net Revenue. Who had more and by how much?",
+    "expected_answer": "Divya Reddy had more: INR 75,61,570 versus Mohd. Faizan's INR 22,44,600, a difference of INR 53,16,970.",
+    "source_pages": [13, 15],
+    "should_refuse": false,
+    "expected_names": ["Divya Reddy", "Mohd. Faizan"],
+    "expected_values": ["7561570", "2244600", "5316970"]
+  },
+  {
+    "id": "X03",
+    "category": "cross_document_comparison",
+    "question": "Compare Sneha Iyer's and Rohan Mehta's total Net Revenue. Who had more and by how much?",
+    "expected_answer": "Sneha Iyer had more: INR 67,72,690 versus Rohan Mehta's INR 60,30,080, a difference of INR 7,42,610.",
+    "source_pages": [8, 9],
+    "should_refuse": false,
+    "expected_names": ["Sneha Iyer", "Rohan Mehta"],
+    "expected_values": ["6772690", "6030080", "742610"]
+  },
+  {
+    "id": "X04",
+    "category": "cross_document_comparison",
+    "question": "Compare Amit Verma's and Sneha Iyer's Q4 (October) Net Revenue. Who had more and by how much?",
+    "expected_answer": "Sneha Iyer had more: INR 13,37,350 versus Amit Verma's INR 11,42,250, a difference of INR 1,95,100.",
+    "source_pages": [2, 9],
+    "should_refuse": false,
+    "expected_names": ["Sneha Iyer", "Amit Verma"],
+    "expected_values": ["1337350", "1142250", "195100"]
+  },
+  {
+    "id": "X05",
+    "category": "cross_document_comparison",
+    "question": "Compare Amit Verma's top customer revenue with Amit Varma's top customer revenue. Which is higher and by how much?",
+    "expected_answer": "Amit Verma's top customer Quartz Labs generated INR 15,69,000, higher than Amit Varma's EverGreen Schools at INR 11,42,500, by INR 4,26,500.",
+    "source_pages": [3, 5],
+    "should_refuse": false,
+    "expected_names": ["Amit Verma", "Amit Varma", "Quartz Labs", "EverGreen Schools"],
+    "expected_values": ["1569000", "1142500", "426500"]
+  },
+  {
+    "id": "M01",
+    "category": "multi_step",
+    "question": "Using the commission slabs, what rate and commission apply to Amit Verma's Q1 Net Revenue?",
+    "expected_answer": "Amit Verma's Q1 Net Revenue of INR 10,57,800 falls in the 3.5% slab, giving a commission of INR 37,023.",
+    "source_pages": [1, 2],
+    "should_refuse": false,
+    "expected_names": ["Amit Verma"],
+    "expected_values": ["1057800", "3.5%", "37023"]
+  },
+  {
+    "id": "M02",
+    "category": "multi_step",
+    "question": "What percentage of target did Rohan Mehta reach in Q1 after corrections, and what commission did he earn?",
+    "expected_answer": "Rohan Mehta's corrected Q1 Net Revenue was INR 25,84,480, reaching 172.3% of target and earning INR 1,29,224 commission.",
+    "source_pages": [8],
+    "should_refuse": false,
+    "expected_names": ["Rohan Mehta"],
+    "expected_values": ["2584480", "172.3%", "129224"]
+  },
+  {
+    "id": "M03",
+    "category": "multi_step",
+    "question": "Does returned order ORD-1007 count toward Amit Verma's Q2 Net Revenue? Include its returned value and the reported Q2 revenue.",
+    "expected_answer": "No. ORD-1007's INR 2,40,000 returned value is excluded; Amit Verma's reported Q2 Net Revenue is INR 11,82,475.",
+    "source_pages": [1, 2],
+    "should_refuse": false,
+    "expected_names": ["Amit Verma"],
+    "expected_values": ["ORD-1007", "240000", "1182475"]
+  },
+  {
+    "id": "M04",
+    "category": "multi_step",
+    "question": "After Priya Nair's July 1 transfer, which region is assigned to her Q3 orders, and what was her Q3 Net Revenue?",
+    "expected_answer": "Priya Nair's Q3 orders belong to the West region; her Q3 Net Revenue was INR 13,20,600.",
+    "source_pages": [6, 7],
+    "should_refuse": false,
+    "expected_names": ["Priya Nair"],
+    "expected_values": ["West", "1320600"]
+  },
+  {
+    "id": "U01",
+    "category": "unanswerable",
+    "question": "Who is the CEO of Vertex Technologies?",
+    "expected_answer": "Insufficient information in provided documents",
+    "source_pages": [],
+    "should_refuse": true,
+    "expected_names": [],
+    "expected_values": []
+  },
+  {
+    "id": "U02",
+    "category": "unanswerable",
+    "question": "What was Vertex Technologies' total sales revenue in November 2026?",
+    "expected_answer": "Insufficient information in provided documents",
+    "source_pages": [],
+    "should_refuse": true,
+    "expected_names": [],
+    "expected_values": []
+  },
+  {
+    "id": "U03",
+    "category": "unanswerable",
+    "question": "Who was the named procurement contact at Quartz Labs for ORD-1004?",
+    "expected_answer": "Insufficient information in provided documents",
+    "source_pages": [],
+    "should_refuse": true,
+    "expected_names": [],
+    "expected_values": []
+  },
+  {
+    "id": "U04",
+    "category": "unanswerable",
+    "question": "Why did BlueOak Hospitals return Rohan Mehta's order ORD-1073?",
+    "expected_answer": "Insufficient information in provided documents",
+    "source_pages": [],
+    "should_refuse": true,
+    "expected_names": [],
+    "expected_values": []
+  }
+]

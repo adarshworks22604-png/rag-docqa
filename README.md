@@ -144,6 +144,25 @@ You get hit rate, MRR and latency for vector, keyword, hybrid and hybrid + reran
 set is tiny; the real exercise is writing 30 to 50 questions for your own documents in the same
 JSON format (`question`, `document`, `must_contain`). Change one thing, rerun, compare.
 
+The grounded end-to-end suite uses the fictional FY2026 sales register in
+`evals/fixtures/Vertex_Sales_Register_FY2026.pdf`. It ingests the PDF, exercises hybrid retrieval,
+reranking, answer generation and grounding checks, then reports DeepEval faithfulness, answer
+relevancy and contextual recall by category. It also checks semantic-cache paraphrase hits and
+query-specificity misses:
+
+```bash
+docker compose up -d db
+docker run --rm -d --name rag-docqa-redis -p 6379:6379 redis:7.4.2-alpine
+python -m pip install -r evals/requirements.txt
+DATABASE_URL=postgresql+psycopg://rag:rag@localhost:5433/ragdb \
+REDIS_URL=redis://localhost:6379/0 \
+pytest evals/test_rag.py
+```
+
+The suite needs the pgvector database, Redis, and `LLM_API_KEY` plus `DEEPEVAL_API_KEY`. GitHub
+Actions runs it on pull requests and manually; the per-category score and cache reports are
+uploaded as the `rag-evaluation-report` artifact.
+
 ## Learning roadmap
 
 Work through these in order. Most are small changes you can measure with `run_eval`.

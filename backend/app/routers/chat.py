@@ -3,8 +3,9 @@
 POST /chat/stream answers with Server-Sent Events, in this order:
 
     event: meta     {"conversation_id": 7}
-    event: sources  [{"n": 1, "filename": "...", "page_start": 3, ...}, ...]   <- shown before the answer
-    event: token    {"text": "Refunds are "}                                   <- repeated
+    event: sources  [{"n": 1, "filename": "...", "page_start": 3, ...}, ...]   <- empty on refusal
+    event: token    {"text": "Refunds are ..."}                                <- the whole answer
+    event: answer   {"answer": "...", "citations": [...], "is_grounded": true}
     event: done     {}
     event: error    {"message": "..."}                                         <- only if something failed
 """
@@ -22,9 +23,10 @@ from ..db import SessionLocal, get_db
 from ..deps import current_user
 from ..models import Conversation, Message, User
 from ..schemas import ChatRequest, ConversationOut, MessageOut
-from ..services.llm import friendly_error, stream_answer
+from ..services.grounding import refusal
+from ..services.llm import friendly_error, generate_answer, rewrite_question
 from ..services.prompts import NO_DOCUMENTS_MESSAGE
-from ..services.retrieval import retrieve
+from ..services.retrieval import filter_relevant, retrieve
 
 log = logging.getLogger("chat")
 router = APIRouter(prefix="/chat", tags=["chat"])
@@ -79,19 +81,27 @@ def stream_chat(body: ChatRequest, user: User = Depends(current_user)):
                 yield sse("meta", {"conversation_id": conversation.id})
 
                 try:
-                    # 1) retrieve
-                    hits = retrieve(db, user_id, body.question, document_ids=body.document_ids)
-                    sources = [hit.to_source(n) for n, hit in enumerate(hits, start=1)]
-                    yield sse("sources", sources)
+                    # 1) retrieve, using a standalone version of follow-up questions
+                    query = rewrite_question(body.question, history)
+                    log.info("search query: %s", query)
+                    hits = retrieve(db, user_id, query, document_ids=body.document_ids)
+                    relevant = filter_relevant(hits)
 
                     # 2) generate
                     if not hits:
-                        answer_parts.append(NO_DOCUMENTS_MESSAGE)
-                        yield sse("token", {"text": NO_DOCUMENTS_MESSAGE})
+                        result = refusal()
+                        result.answer = NO_DOCUMENTS_MESSAGE
+                    elif not relevant:
+                        result = refusal()
                     else:
-                        for piece in stream_answer(body.question, hits, history):
-                            answer_parts.append(piece)
-                            yield sse("token", {"text": piece})
+                        result = generate_answer(query, relevant, history)
+
+                    if result.is_grounded:
+                        sources = [hit.to_source(n) for n, hit in enumerate(relevant, start=1)]
+                    yield sse("sources", sources)
+                    answer_parts.append(result.answer)
+                    yield sse("token", {"text": result.answer})
+                    yield sse("answer", result.model_dump())
                     yield sse("done", {})
                 except Exception as exc:  # noqa: BLE001 - report any failure to the browser
                     log.exception("chat failed")

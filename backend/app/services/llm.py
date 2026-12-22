@@ -1,17 +1,25 @@
-"""Generation step: send the question + retrieved passages to an LLM and stream the answer.
+"""Generation step: send the question + retrieved passages to an LLM and return a verified, structured answer.
 
 Uses the `openai` SDK, which also talks to Groq, Gemini, OpenRouter, Together, Mistral and
 local Ollama through their OpenAI-compatible endpoints. Switch providers by editing
-LLM_BASE_URL, LLM_API_KEY and LLM_MODEL in backend/.env; no code changes needed.
+LLM_BASE_URL, LLM_API_KEY and LLM_MODEL in backend/.env; the model must support JSON schema output.
 """
 from functools import lru_cache
-from typing import Iterator
 
 import openai
 from openai import OpenAI
+from pydantic import ValidationError
 
 from ..config import settings
+from ..schemas import GroundedAnswer
+from .grounding import refusal, verify
 from .prompts import SYSTEM_PROMPT, build_user_prompt
+
+REWRITE_PROMPT = (
+    "Rewrite the last user message as a standalone question, using the chat history to resolve "
+    "words like 'that' or 'it'. If it is already standalone, return it unchanged. "
+    "Do not answer it. Return only the question."
+)
 
 
 @lru_cache(maxsize=1)
@@ -25,22 +33,47 @@ def _client() -> OpenAI:
     )
 
 
-def stream_answer(question: str, hits: list, history: list[dict]) -> Iterator[str]:
-    """Yield the answer piece by piece as the model produces it."""
-    messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        *history,
-        {"role": "user", "content": build_user_prompt(question, hits)},
-    ]
-    stream = _client().chat.completions.create(
+def rewrite_question(question: str, history: list[dict]) -> str:
+    """Turn a follow-up into a standalone question. Falls back if the model call is rejected."""
+    if not history:
+        return question
+    chat = "\n".join(f"{m['role']}: {m['content'][:500]}" for m in history)
+    try:
+        response = _client().chat.completions.create(
+            model=settings.llm_model,
+            messages=[
+                {"role": "system", "content": REWRITE_PROMPT},
+                {"role": "user", "content": f"Chat history:\n{chat}\n\nLast user message: {question}"},
+            ],
+            temperature=0,
+        )
+    except openai.BadRequestError:
+        # Use the previous user question as context instead.
+        previous = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
+        return f"{previous} {question}".strip()
+    return (response.choices[0].message.content or "").strip() or question
+
+
+def generate_answer(question: str, hits: list, history: list[dict]) -> GroundedAnswer:
+    """One non-streaming call with a JSON schema, then verify the quotes."""
+    response = _client().chat.completions.create(
         model=settings.llm_model,
-        messages=messages,
+        messages=[
+            {"role": "system", "content": SYSTEM_PROMPT},
+            *history,
+            {"role": "user", "content": build_user_prompt(question, hits)},
+        ],
         temperature=settings.llm_temperature,
-        stream=True,
+        response_format={
+            "type": "json_schema",
+            "json_schema": {"name": "grounded_answer", "strict": True, "schema": GroundedAnswer.model_json_schema()},
+        },
     )
-    for event in stream:
-        if event.choices and event.choices[0].delta.content:
-            yield event.choices[0].delta.content
+    try:
+        result = GroundedAnswer.model_validate_json(response.choices[0].message.content or "")
+    except ValidationError:
+        return refusal()
+    return verify(result, hits)
 
 
 def friendly_error(exc: Exception) -> str:

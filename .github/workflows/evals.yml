@@ -40,7 +40,7 @@ jobs:
     env:
       DATABASE_URL: postgresql+psycopg://rag:rag@localhost:5432/ragdb
       REDIS_URL: redis://localhost:6379/0
-      STORAGE_DIR: ${{ runner.temp }}/docqa-storage
+      STORAGE_DIR: ${{ github.workspace }}/.eval-storage
       EMBEDDING_BACKEND: fastembed
       CACHE_ENABLED: "false"
       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
@@ -48,7 +48,7 @@ jobs:
       LLM_MODEL: ${{ secrets.LLM_MODEL || 'llama-3.3-70b-versatile' }}
       DEEPEVAL_API_KEY: ${{ secrets.DEEPEVAL_API_KEY }}
       DEEPEVAL_MODEL: ${{ secrets.DEEPEVAL_MODEL || 'gpt-4o-mini' }}
-      EVAL_REPORT_DIR: ${{ runner.temp }}/rag-eval-report
+      EVAL_REPORT_DIR: ${{ github.workspace }}/rag-eval-report
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -66,11 +66,11 @@ jobs:
           python -m pip install pip==24.3.1
           python -m pip install -r evals/requirements.txt
       - name: Run RAG and cache evaluations
-        run: pytest -q evals/test_rag.py --capture=tee-sys --junitxml="$RUNNER_TEMP/rag-eval-report/junit.xml"
+        run: pytest -q evals/test_rag.py --capture=tee-sys --junitxml="$GITHUB_WORKSPACE/rag-eval-report/junit.xml"
       - name: Upload per-category evaluation report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: rag-evaluation-report
-          path: ${{ runner.temp }}/rag-eval-report/
+          path: rag-eval-report/
           if-no-files-found: warn
